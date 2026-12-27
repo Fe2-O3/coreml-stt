@@ -29,9 +29,9 @@ starts and ends is left to the caller.
 
 `pipe-check <coreml-stt> <Parakeet Mini folder> <clips>` starts the program as another app would
 and sends it every `NAME.wav` that has a `NAME.txt`. On an M3 Max, 30 short commands in two
-macOS voices gave 58 of 60 exactly right, about 40 ms there and back. Computer voices are easy:
+macOS voices gave 58 of 60 exactly right, 40 to 60 ms there and back (median). Computer voices are easy:
 this shows that the pipe works, not how well it hears people. The first start took 12 s while
-Core ML prepared the model, later ones about 0.15 s.
+Core ML prepared the model, later ones under half a second.
 
 ## License
 
