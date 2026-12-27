@@ -2,19 +2,32 @@
 
 Speech to text on a Mac's own chip, for a program in any language. It is one small Swift
 program: audio in through standard input, text out through standard output. It uses Core ML,
-with no ONNX runtime, no network and no microphone access of its own.
+with no ONNX runtime and no microphone access of its own.
 
-It runs [FluidVoice](https://github.com/altic-dev)'s Parakeet Mini (English, 242 MB, CC-BY-4.0)
-through their fork of [FluidAudio](https://github.com/altic-dev/FluidAudio) (Apache-2.0).
-The model is not included: FluidVoice downloads it to
-`~/Library/Application Support/FluidAudio/Models/fluid-parakeet-mini-coreml`.
+It can run a Parakeet model through [FluidAudio](https://github.com/altic-dev/FluidAudio)
+(locally, no network), or send audio to the [FluidVoice](https://github.com/altic-dev/FluidVoice)
+app on this Mac if its local API is on.
 
 ## Use
 
 ```sh
 swift build -c release
-.build/release/coreml-stt <Parakeet Mini folder>
+.build/release/coreml-stt --engine mini  <Parakeet Mini folder>
+.build/release/coreml-stt --engine pico  <Parakeet Pico folder>
+.build/release/coreml-stt --engine v2    <Parakeet v2 folder>
+.build/release/coreml-stt --engine v3    <Parakeet v3 folder>
+.build/release/coreml-stt --engine fluidvoice [--port 47733]
+.build/release/coreml-stt <Parakeet Mini folder>   # same as --engine mini
 ```
+
+`mini`, `pico`, `v2` and `v3` load Core ML models from a local folder. `fluidvoice` uses the
+speech model chosen in the FluidVoice app over `http://127.0.0.1:47733` (or the port you give).
+It never connects to anything but this Mac.
+
+No model is included. FluidVoice downloads Parakeet Mini (English, 242 MB, CC-BY-4.0) to
+`~/Library/Application Support/FluidAudio/Models/fluid-parakeet-mini-coreml`. `v2` and `v3` need the files as this
+version of FluidAudio names them (`JointDecision.mlmodelc`); newer v3 downloads differ. Only `mini` and `fluidvoice`
+have been tried.
 
 | Direction | What |
 | --- | --- |
@@ -23,15 +36,20 @@ swift build -c release
 | out, per sentence | `{"ms":38.2,"text":"open safari"}` or `{"error":"…"}` |
 
 Each answer is one line. Closing standard input ends the program. Finding where a sentence
-starts and ends is left to the caller.
+starts and ends is left to the caller. A zero-sample sentence gives an empty text.
 
 ## Check
 
-`pipe-check <coreml-stt> <Parakeet Mini folder> <clips>` starts the program as another app would
-and sends it every `NAME.wav` that has a `NAME.txt`. On an M3 Max, 30 short commands in two
-macOS voices gave 58 of 60 exactly right, 40 to 60 ms there and back (median). Computer voices are easy:
-this shows that the pipe works, not how well it hears people. The first start took 12 s while
-Core ML prepared the model, later ones under half a second.
+`pipe-check` starts the program as another app would and sends it every `NAME.wav` that has a
+`NAME.txt`.
+
+```sh
+.build/release/pipe-check <clips folder> -- .build/release/coreml-stt --engine mini <Parakeet Mini folder>
+```
+
+On an M3 Max, 30 short commands in two macOS voices gave 58 of 60 exactly right with `mini`, about 40 to 60 ms there and
+back (median). Computer voices are easy: this shows that the pipe works, not how well it hears people.
+The first start can take 12 s while Core ML prepares the model, later ones under half a second.
 
 ## License
 

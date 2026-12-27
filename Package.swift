@@ -9,7 +9,9 @@ let package = Package(
         .package(url: "https://github.com/altic-dev/FluidAudio", revision: "eb1e6628998e47022799d305b52c2680d3576801")
     ],
     targets: [
-        .executableTarget(name: "coreml-stt", dependencies: [.product(name: "FluidAudio", package: "FluidAudio")]),
+        .target(name: "SpeechPipe", dependencies: [.product(name: "FluidAudio", package: "FluidAudio")]),
+        .executableTarget(name: "coreml-stt", dependencies: ["SpeechPipe"]),
         .executableTarget(name: "pipe-check"),
+        .testTarget(name: "SpeechPipeTests", dependencies: ["SpeechPipe"]),
     ]
 )
