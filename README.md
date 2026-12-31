@@ -38,6 +38,20 @@ have been tried.
 Each answer is one line. Closing standard input ends the program. Finding where a sentence
 starts and ends is left to the caller. A zero-sample sentence gives an empty text.
 
+## As a server
+
+With `--serve <port>` in front, the same engines answer at an address on this Mac, the way
+OpenAI's speech route does. Any program that takes such an address can use them:
+
+```sh
+.build/release/coreml-stt --serve 47800 --engine mini <Parakeet Mini folder>
+.build/release/coreml-stt --serve 47800 --engine fluidvoice
+curl http://127.0.0.1:47800/v1/audio/transcriptions -F file=@speech.wav
+```
+
+It takes WAV files with 16 kHz mono sound in 16 bits, answers `{"text":"open safari"}`, and lists its
+one model at `/v1/models`. It can only be reached from this Mac, and web pages are refused.
+
 ## Check
 
 `pipe-check` starts the program as another app would and sends it every `NAME.wav` that has a

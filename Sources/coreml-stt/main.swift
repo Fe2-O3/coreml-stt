@@ -7,6 +7,7 @@ import SpeechPipe
 //   coreml-stt --engine mini|pico|v2|v3 <model folder>     Core ML through FluidAudio, local files only
 //   coreml-stt --engine fluidvoice [--port 47733]          whatever speech model is chosen in the FluidVoice app
 //   coreml-stt <folder>                                    as before: mini
+//   coreml-stt --serve 47800 <any of the above>            the same as a server on this Mac, with OpenAI's speech route
 //
 // Out, once loaded:  {"ready":true}
 // In, per sentence:  sample count (UInt32, little endian), then that many Float32 samples, 16 kHz mono
@@ -44,8 +45,16 @@ func makeEngine(_ config: EngineConfig) async throws -> any SpeechEngine {
 }
 
 do {
-    let config = try Arguments.parse(CommandLine.arguments)
+    var arguments = CommandLine.arguments
+    let port = try Arguments.takeServe(&arguments)
+    let config = try Arguments.parse(arguments)
     let engine = try await makeEngine(config)
+    if let port {
+        let name = if case .fluidAudio(let model, _) = config { "parakeet-\(model.rawValue)" } else { "fluidvoice" }
+        let server = try SpeechServer(port: port, model: name, engine: engine)
+        try say(["ready": true, "url": "http://127.0.0.1:\(try await server.start())"])
+        while true { try await Task.sleep(for: .seconds(86_400)) }
+    }
     try say(["ready": true])
 
     while let header = try read(4) {

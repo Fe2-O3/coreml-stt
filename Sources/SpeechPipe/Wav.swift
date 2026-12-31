@@ -42,3 +42,38 @@ private extension Data {
         Swift.withUnsafeBytes(of: &little) { append(contentsOf: $0) }
     }
 }
+
+public struct WavError: Error, CustomStringConvertible {
+    public let description = "send a WAV file with 16 kHz mono sound in 16 bits"
+}
+
+extension Wav {
+    /// The sound of a 16 kHz mono WAV file with 16 bits.
+    public static func samples(from data: Data) throws -> [Float] {
+        let bytes = [UInt8](data)
+        func number(_ at: Int, _ count: Int) -> Int {
+            (0..<count).reduce(0) { $0 | Int(bytes[at + $1]) << (8 * $1) }
+        }
+        func name(_ at: Int) -> String { String(decoding: bytes[at..<at + 4], as: UTF8.self) }
+        guard bytes.count >= 12, name(0) == "RIFF", name(8) == "WAVE" else { throw WavError() }
+        var at = 12, known = false
+        while at + 8 <= bytes.count {
+            let size = number(at + 4, 4), start = at + 8
+            switch name(at) {
+            case "fmt ":
+                guard size >= 16, start + 16 <= bytes.count, [1, 0xFFFE].contains(number(start, 2)), number(start + 2, 2) == 1,
+                      number(start + 4, 4) == 16_000, number(start + 14, 2) == 16
+                else { throw WavError() }
+                known = true
+            case "data":
+                guard known else { throw WavError() }
+                // A streamed file may give no real size.
+                let count = min(size, bytes.count - start) / 2
+                return (0..<count).map { Float(Int16(truncatingIfNeeded: number(start + 2 * $0, 2))) / 32_768 }
+            default: break
+            }
+            at = start + size + size % 2
+        }
+        throw WavError()
+    }
+}

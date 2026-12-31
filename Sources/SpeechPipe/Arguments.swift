@@ -23,7 +23,17 @@ public enum Arguments {
     public static let usage =
         "usage: coreml-stt --engine mini|pico|v2|v3 <model folder>\n"
         + "       coreml-stt --engine fluidvoice [--port 47733]\n"
-        + "       coreml-stt <folder>"
+        + "       coreml-stt <folder>\n"
+        + "       coreml-stt --serve 47800 <any of the above>"
+
+    /// Takes "--serve <port>" out of the front; nil without it.
+    public static func takeServe(_ arguments: inout [String]) throws -> Int? {
+        guard arguments.count > 1, arguments[1] == "--serve" else { return nil }
+        guard arguments.count > 2 else { throw ArgumentsError.message("missing port value") }
+        let port = try parsePort(arguments[2])
+        arguments.removeSubrange(1...2)
+        return port
+    }
 
     public static func parse(_ arguments: [String]) throws -> EngineConfig {
         let args = Array(arguments.dropFirst())
